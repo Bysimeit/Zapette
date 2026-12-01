@@ -64,6 +64,8 @@ class PlayerController(
         private set
     var loading by mutableStateOf(true)
         private set
+    var buffering by mutableStateOf(false)
+        private set
     var paused by mutableStateOf(false)
         private set
     var position by mutableLongStateOf(0L)
@@ -227,6 +229,7 @@ class PlayerController(
     fun seekTo(ms: Long) {
         player.seekTo(ms)
         position = ms
+        stalledMs = 0L
     }
 
     fun seekBy(deltaMs: Long) {
@@ -316,11 +319,13 @@ class PlayerController(
 
     private fun open(target: PlayItem, startMs: Long) {
         loading = true
+        buffering = false
         position = startMs
         duration = 0L
         audioTracks = emptyList()
         subtitleTracks = emptyList()
-        request = player.open(target.url, options(target, startMs))
+        val url = if (target.isLive) target.url else StreamProxy.url(target.url)
+        request = player.open(url, options(target, startMs))
     }
 
     private fun options(target: PlayItem, startMs: Long): List<String> = buildList {
@@ -358,12 +363,11 @@ class PlayerController(
                 }
                 lastFrames = frames
                 lastTime = time
-                if (isLive && stalledMs >= STALL_MS && handledRequest != request) {
-                    handledRequest = request
-                    reconnect(Res.string.player_stream_interrupted)
-                }
             }
-            LibVlc.STATE_PAUSED -> paused = true
+            LibVlc.STATE_PAUSED -> {
+                paused = true
+                stalledMs = 0L
+            }
             LibVlc.STATE_ENDED -> if (handledRequest != request) {
                 handledRequest = request
                 onEnded()
@@ -372,6 +376,15 @@ class PlayerController(
                 handledRequest = request
                 onError()
             }
+            else -> stalledMs += TICK_MS
+        }
+        val waiting = state != LibVlc.STATE_PAUSED && state != LibVlc.STATE_ENDED &&
+            state != LibVlc.STATE_ERROR && state != LibVlc.STATE_STOPPED
+        buffering = !loading && waiting && stalledMs >= BUFFERING_MS
+        val limit = if (isLive) STALL_MS else if (loading) VOD_OPEN_STALL_MS else VOD_STALL_MS
+        if (waiting && stalledMs >= limit && handledRequest != request) {
+            handledRequest = request
+            if (isLive) reconnect(Res.string.player_stream_interrupted) else onError(Res.string.player_stream_interrupted)
         }
     }
 
@@ -388,13 +401,19 @@ class PlayerController(
             reconnect(Res.string.player_stream_interrupted)
             return
         }
+        val endedEarly = duration > 0 && position < duration - END_TOLERANCE_MS
+        if (endedEarly && retries < MAX_RETRIES) {
+            reconnect(Res.string.player_stream_interrupted)
+            return
+        }
         item.resumeKey?.let(prefs::clearPosition)
         if (index < items.lastIndex) startVod(index + 1) else exit()
     }
 
-    private fun onError() {
+    private fun onError(reason: StringResource = Res.string.player_playback_problem) {
+        buffering = false
         if (retries < MAX_RETRIES) {
-            reconnect(Res.string.player_playback_problem)
+            reconnect(reason)
         } else {
             loading = false
             showStatus(persistent = true) {
@@ -511,6 +530,10 @@ class PlayerController(
         const val RESUME_MIN_MS = 30_000L
         const val END_MARGIN_MS = 120_000L
         const val STALL_MS = 15_000L
+        const val VOD_STALL_MS = 25_000L
+        const val VOD_OPEN_STALL_MS = 40_000L
+        const val BUFFERING_MS = 750L
+        const val END_TOLERANCE_MS = 60_000L
         const val VOLUME_STEP = 5
         const val MAX_VOLUME = 150
 
