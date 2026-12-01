@@ -1,7 +1,7 @@
 # Zapette
 
-A free, ad-free IPTV player for **Google TV / Android TV** and **Android phones and tablets**, designed for the remote
-control, touch screens and 4K.
+A free, ad-free IPTV player for **Google TV / Android TV**, **Android phones and tablets** and **Windows**, designed
+for the remote control, touch screens, the keyboard and 4K.
 
 Zapette does not provide any channels: it is a player for the **Xtream Codes** subscription you already have
 (server address, username and password) or for any **M3U playlist** link.
@@ -23,14 +23,15 @@ Available in English, French, Dutch and German.
 - **Automatic reconnection** when a stream drops
 - **Phone and tablet layout**: tabs at the bottom in portrait, full-screen browsing in landscape, and swipe up or down
   to change channel while watching live TV
+- **Windows app**: mouse and keyboard, full screen, audio track and subtitle menus, playback powered by VLC
 - **Fast start**: channel and movie lists are kept for 24 hours, so they open instantly
 - **Language** picker in Settings
 - **No ads, no tracking, no account**: your credentials, favorites and progress stay on your device
 
 ## Installation
 
-Zapette runs on Android 7.0 or later. Download the latest `Zapette-x.y.z.apk` from the [**Releases**](../../releases/latest)
-page.
+Zapette runs on Android 7.0 or later and on Windows 10 or 11 (64-bit). Download the latest `Zapette-x.y.z.apk` (Android)
+or `Zapette-x.y.z.msi` (Windows) from the [**Releases**](../../releases/latest) page.
 
 ### On Google TV / Android TV
 
@@ -46,9 +47,18 @@ page.
 2. Open the downloaded file. The first time, Android asks you to allow your browser (or file manager) to install apps:
    accept, then install.
 
+### On Windows
+
+1. Download `Zapette-x.y.z.msi` from the [**Releases**](../../releases/latest) page and open it. No administrator rights
+   are needed: Zapette installs for your user only, with a Start menu entry and a desktop shortcut.
+2. The installer is not signed, so Windows SmartScreen may say it "protected your PC": click **More info**, then
+   **Run anyway**.
+
+Everything needed for playback is included: you do not need to install VLC.
+
 ### Updating
 
-Download the new APK from [Releases](../../releases/latest) and install it over the current version.
+Download the new APK or MSI from [Releases](../../releases/latest) and install it over the current version.
 Your account, favorites and resume positions are kept.
 
 ## Getting started
@@ -61,6 +71,15 @@ address field and leave the username and password empty.
 
 > On a TV, typing with a remote is slow: the **Google TV app on your phone** lets you type (or paste) with your phone's
 > keyboard.
+
+### Keyboard and mouse on Windows
+
+| Where | Keys and mouse |
+| --- | --- |
+| Lists | Arrow keys and Enter, or the mouse. **Right-click** an item to add it to your favorites. Esc goes back. |
+| Live TV | ↑ / ↓ or Page Up / Page Down: change channel · Enter or a click: info banner |
+| Movies and series | Space or a click: pause · ← / →: back or forward 10 s (hold to go faster) · ↑ / ↓: volume · N / P: next or previous episode |
+| Everywhere in the player | F, F11 or a double-click: full screen · M: mute · mouse wheel: volume · Esc: leave full screen, then the player |
 
 ## Troubleshooting
 
@@ -99,5 +118,7 @@ Zapette is released under the [PolyForm Noncommercial License 1.0.0](LICENSE.md)
 and share it for any noncommercial purpose. Selling it, or using it in a paid product or service, is not allowed.
 
 Zapette uses [AndroidX Media3](https://github.com/androidx/media), [OkHttp](https://github.com/lysine-dev/okhttp),
-[Coil](https://coil-kt.github.io/coil/) and [Jellyfin's Media3 FFmpeg decoder](https://github.com/jellyfin/jellyfin-androidx-media),
-each under its own license.
+[Coil](https://coil-kt.github.io/coil/), [Jellyfin's Media3 FFmpeg decoder](https://github.com/jellyfin/jellyfin-androidx-media),
+[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform), [JNA](https://github.com/java-native-access/jna)
+and, on Windows, [libVLC](https://www.videolan.org/vlc/libvlc.html) (LGPL 2.1, shipped unmodified as separate DLLs with its
+license in the `vlc` folder), each under its own license.

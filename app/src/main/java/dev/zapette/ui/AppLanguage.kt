@@ -11,13 +11,6 @@ import dev.zapette.data.Prefs
 import java.util.Locale
 
 object AppLanguage {
-    val tags = listOf("en", "fr", "nl", "de")
-
-    fun label(tag: String): String {
-        val locale = Locale.forLanguageTag(tag)
-        return locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
-    }
-
     fun current(context: Context): String? =
         if (Build.VERSION.SDK_INT >= 33) {
             context.getSystemService(LocaleManager::class.java).applicationLocales

@@ -39,13 +39,18 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
-import dev.zapette.R
+import dev.zapette.resources.Res
+import dev.zapette.resources.back
+import dev.zapette.resources.retry
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun TvCard(
@@ -83,8 +88,7 @@ fun TvCard(
                 if (!isSelect) return@onPreviewKeyEvent false
                 when (e.type) {
                     KeyEventType.KeyDown -> {
-                        val repeat = e.nativeKeyEvent.repeatCount
-                        if (repeat == 0) {
+                        if (!e.isRepeat()) {
                             longFired = false
                         } else if (!longFired && longClick != null) {
                             longFired = true
@@ -101,6 +105,17 @@ fun TvCard(
                 }
             }
             .focusable()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                            event.changes.forEach { it.consume() }
+                            longClick?.invoke()
+                        }
+                    }
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { click() },
@@ -174,7 +189,7 @@ fun ActionButton(
 fun PhoneBackButton(onBack: () -> Unit) {
     if (LocalIsTv.current) return
     IconButton(onClick = onBack, modifier = Modifier.padding(bottom = 8.dp)) {
-        Icon(ZIcons.Back, contentDescription = stringResource(R.string.back), tint = ZColors.Text)
+        Icon(ZIcons.Back, contentDescription = stringResource(Res.string.back), tint = ZColors.Text)
     }
 }
 
@@ -203,7 +218,7 @@ fun MessageBox(
             )
             if (onRetry != null) {
                 Spacer(Modifier.height(16.dp))
-                ActionButton(stringResource(R.string.retry), onRetry)
+                ActionButton(stringResource(Res.string.retry), onRetry)
             }
         }
     }

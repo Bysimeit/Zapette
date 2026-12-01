@@ -28,15 +28,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import dev.zapette.R
 import dev.zapette.data.Entry
+import dev.zapette.resources.Res
+import dev.zapette.resources.movie_cast
+import dev.zapette.resources.movie_director
+import dev.zapette.resources.play
+import dev.zapette.resources.restart
+import dev.zapette.resources.resume_at
+import dev.zapette.resources.retry
 import java.util.Locale
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MovieScreen(vm: BrowseViewModel, movie: Entry, onPlay: () -> Unit, onBack: () -> Unit) {
@@ -85,7 +91,7 @@ fun MovieScreen(vm: BrowseViewModel, movie: Entry, onPlay: () -> Unit, onBack: (
     val playButton: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
             ActionButton(
-                text = if (resume > 0) stringResource(R.string.resume_at, formatShort(resume)) else stringResource(R.string.play),
+                text = if (resume > 0) stringResource(Res.string.resume_at, formatShort(resume)) else stringResource(Res.string.play),
                 onClick = {
                     vm.playMovie(movie)
                     onPlay()
@@ -95,7 +101,7 @@ fun MovieScreen(vm: BrowseViewModel, movie: Entry, onPlay: () -> Unit, onBack: (
             if (resume > 0) {
                 Spacer(Modifier.height(10.dp))
                 ActionButton(
-                    text = stringResource(R.string.restart),
+                    text = stringResource(Res.string.restart),
                     onClick = {
                         vm.prefs.clearPosition(BrowseViewModel.movieKey(movie.id))
                         vm.playMovie(movie)
@@ -115,7 +121,7 @@ fun MovieScreen(vm: BrowseViewModel, movie: Entry, onPlay: () -> Unit, onBack: (
             is Load.Err -> Column {
                 Text(d.message, color = ZColors.Error, fontSize = 14.sp)
                 Spacer(Modifier.height(12.dp))
-                ActionButton(stringResource(R.string.retry), onClick = { vm.loadMovie(movie, force = true) })
+                ActionButton(stringResource(Res.string.retry), onClick = { vm.loadMovie(movie, force = true) })
             }
             is Load.Ok -> Column {
                 (d.value.plot ?: movie.plot)?.let {
@@ -130,7 +136,7 @@ fun MovieScreen(vm: BrowseViewModel, movie: Entry, onPlay: () -> Unit, onBack: (
                 }
                 d.value.director?.let {
                     Text(
-                        stringResource(R.string.movie_director, it),
+                        stringResource(Res.string.movie_director, it),
                         color = ZColors.TextDim,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(top = 14.dp),
@@ -138,7 +144,7 @@ fun MovieScreen(vm: BrowseViewModel, movie: Entry, onPlay: () -> Unit, onBack: (
                 }
                 d.value.cast?.let {
                     Text(
-                        stringResource(R.string.movie_cast, it),
+                        stringResource(Res.string.movie_cast, it),
                         color = ZColors.TextDim,
                         fontSize = 13.sp,
                         maxLines = if (isTv) 2 else Int.MAX_VALUE,

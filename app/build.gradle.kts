@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val zapetteVersion = providers.gradleProperty("zapette.version").get()
+
 android {
     namespace = "dev.zapette"
     compileSdk = 37
@@ -12,7 +14,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = System.getenv("ZAPETTE_VERSION_CODE")?.toInt() ?: 1
-        versionName = System.getenv("ZAPETTE_VERSION_NAME") ?: "1.1.1"
+        versionName = System.getenv("ZAPETTE_VERSION_NAME") ?: zapetteVersion
     }
 
     signingConfigs {
@@ -49,6 +51,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":shared"))
+
     implementation(platform("androidx.compose:compose-bom:2026.06.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
@@ -64,12 +68,4 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.9.0")
     implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
-
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("io.coil-kt.coil3:coil-compose:3.2.0")
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.2.0")
-
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
-    testImplementation("org.json:json:20250517")
 }

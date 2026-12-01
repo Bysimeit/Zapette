@@ -1,12 +1,15 @@
 package dev.zapette.data
 
-import androidx.annotation.StringRes
-import dev.zapette.R
+import dev.zapette.resources.Res
+import dev.zapette.resources.tab_live
+import dev.zapette.resources.tab_movies
+import dev.zapette.resources.tab_series
+import org.jetbrains.compose.resources.StringResource
 
-enum class Kind(@StringRes val label: Int) {
-    LIVE(R.string.tab_live),
-    MOVIE(R.string.tab_movies),
-    SERIES(R.string.tab_series),
+enum class Kind(val label: StringResource) {
+    LIVE(Res.string.tab_live),
+    MOVIE(Res.string.tab_movies),
+    SERIES(Res.string.tab_series),
 }
 
 data class Account(
