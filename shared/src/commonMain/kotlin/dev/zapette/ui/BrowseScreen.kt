@@ -1,6 +1,5 @@
 package dev.zapette.ui
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,13 +51,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import androidx.compose.ui.res.stringResource
-import dev.zapette.R
 import dev.zapette.data.Category
 import dev.zapette.data.Entry
 import dev.zapette.data.Kind
-import kotlinx.coroutines.delay
+import dev.zapette.resources.Res
+import dev.zapette.resources.category_all
+import dev.zapette.resources.category_empty
+import dev.zapette.resources.category_favorites
+import dev.zapette.resources.favorite_added
+import dev.zapette.resources.favorite_removed
+import dev.zapette.resources.favorites_empty
+import dev.zapette.resources.favorites_empty_desktop
+import dev.zapette.resources.pick_category
 import java.util.Locale
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun BrowseScreen(
@@ -192,7 +198,7 @@ private fun KindPanel(
     val itemsArea: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier) {
             when (val items = st.items) {
-                Load.Idle -> MessageBox(stringResource(R.string.pick_category))
+                Load.Idle -> MessageBox(stringResource(Res.string.pick_category))
                 Load.Loading -> LoadingBox()
                 is Load.Err -> MessageBox(items.message, isError = true, onRetry = {
                     st.selected?.let { vm.selectCategory(kind, it, force = true) }
@@ -200,7 +206,11 @@ private fun KindPanel(
                 is Load.Ok -> if (items.value.isEmpty()) {
                     MessageBox(
                         stringResource(
-                            if (st.selected == CAT_FAVORITES) R.string.favorites_empty else R.string.category_empty
+                            when {
+                                st.selected != CAT_FAVORITES -> Res.string.category_empty
+                                LocalPlatform.current.isDesktop -> Res.string.favorites_empty_desktop
+                                else -> Res.string.favorites_empty
+                            }
                         )
                     )
                 } else {
@@ -276,8 +286,8 @@ private fun KindPanel(
 
 @Composable
 private fun categoryList(categories: List<Category>): List<Category> {
-    val favoritesLabel = stringResource(R.string.category_favorites)
-    val allLabel = stringResource(R.string.category_all)
+    val favoritesLabel = stringResource(Res.string.category_favorites)
+    val allLabel = stringResource(Res.string.category_all)
     return remember(categories, favoritesLabel, allLabel) {
         listOf(Category(CAT_FAVORITES, favoritesLabel), Category(CAT_ALL, allLabel)) + categories
     }
@@ -318,14 +328,12 @@ fun EntryGrid(
     onPlay: () -> Unit,
     gridFocus: FocusRequester,
 ) {
-    val context = LocalContext.current
+    val platform = LocalPlatform.current
+    val addedText = stringResource(Res.string.favorite_added)
+    val removedText = stringResource(Res.string.favorite_removed)
     val toggleFavorite: (Entry) -> Unit = { e ->
         val added = vm.toggleFavorite(e)
-        Toast.makeText(
-            context,
-            context.getString(if (added) R.string.favorite_added else R.string.favorite_removed),
-            Toast.LENGTH_SHORT,
-        ).show()
+        platform.showMessage(if (added) addedText else removedText)
     }
 
     val compact = isCompact() || isShort()

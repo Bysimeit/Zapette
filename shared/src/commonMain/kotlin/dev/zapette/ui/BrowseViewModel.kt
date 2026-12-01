@@ -1,39 +1,60 @@
 package dev.zapette.ui
 
-import android.app.Application
-import android.content.Context
-import androidx.annotation.StringRes
-import dev.zapette.R
-import dev.zapette.data.Catalog
-import dev.zapette.data.XtreamException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
-import androidx.lifecycle.viewModelScope
 import dev.zapette.data.Account
 import dev.zapette.data.AccountInfo
+import dev.zapette.data.Catalog
 import dev.zapette.data.CatalogCache
 import dev.zapette.data.Category
 import dev.zapette.data.Entry
 import dev.zapette.data.Episode
 import dev.zapette.data.Http
 import dev.zapette.data.Kind
-import dev.zapette.data.MovieDetail
 import dev.zapette.data.LiveFormat
+import dev.zapette.data.MovieDetail
 import dev.zapette.data.Prefs
 import dev.zapette.data.SeriesDetail
+import dev.zapette.data.XtreamException
 import dev.zapette.player.PlayItem
 import dev.zapette.player.PlaybackQueue
+import dev.zapette.resources.Res
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import dev.zapette.resources.error_auth
+import dev.zapette.resources.error_bad_response
+import dev.zapette.resources.error_connect
+import dev.zapette.resources.error_http_404
+import dev.zapette.resources.error_http_denied
+import dev.zapette.resources.error_http_other
+import dev.zapette.resources.error_http_too_many
+import dev.zapette.resources.error_invalid_url
+import dev.zapette.resources.error_not_playlist
+import dev.zapette.resources.error_not_xtream
+import dev.zapette.resources.error_timeout
+import dev.zapette.resources.error_unknown_host
+import dev.zapette.resources.tab_live
+import dev.zapette.resources.tab_movies
+import dev.zapette.resources.tab_search
+import dev.zapette.resources.tab_series
+import dev.zapette.resources.tab_settings
+import java.io.File
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.text.Normalizer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -41,11 +62,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONException
-import java.net.ConnectException
-import java.net.SocketTimeoutException
-import java.io.File
-import java.net.UnknownHostException
-import java.text.Normalizer
 
 sealed interface Load<out T> {
     data object Idle : Load<Nothing>
@@ -54,12 +70,12 @@ sealed interface Load<out T> {
     data class Err(val message: String) : Load<Nothing>
 }
 
-enum class Tab(@StringRes val label: Int, val kind: Kind?) {
-    LIVE(R.string.tab_live, Kind.LIVE),
-    MOVIE(R.string.tab_movies, Kind.MOVIE),
-    SERIES(R.string.tab_series, Kind.SERIES),
-    SEARCH(R.string.tab_search, null),
-    SETTINGS(R.string.tab_settings, null),
+enum class Tab(val label: StringResource, val kind: Kind?) {
+    LIVE(Res.string.tab_live, Kind.LIVE),
+    MOVIE(Res.string.tab_movies, Kind.MOVIE),
+    SERIES(Res.string.tab_series, Kind.SERIES),
+    SEARCH(Res.string.tab_search, null),
+    SETTINGS(Res.string.tab_settings, null),
 }
 
 class KindState {
@@ -78,11 +94,13 @@ const val CAT_FAVORITES = "__fav"
 const val CAT_ALL = "__all"
 
 @OptIn(SavedStateHandleSaveableApi::class)
-class BrowseViewModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
+class BrowseViewModel(
+    val prefs: Prefs,
+    cacheDir: File,
+    private val saved: SavedStateHandle,
+) : ViewModel() {
 
-    val prefs = Prefs(app)
-
-    private val catalogCache = CatalogCache(File(app.cacheDir, "catalog"))
+    private val catalogCache = CatalogCache(File(cacheDir, "catalog"))
 
     var api by mutableStateOf(prefs.account?.let { Catalog.create(it, catalogCache) })
         private set
@@ -160,7 +178,7 @@ class BrowseViewModel(app: Application, private val saved: SavedStateHandle) : A
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Result.failure(Exception(e.userMessage(getApplication<Application>()), e))
+            Result.failure(Exception(e.userMessage(), e))
         }
     }
 
@@ -406,7 +424,7 @@ class BrowseViewModel(app: Application, private val saved: SavedStateHandle) : A
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Load.Err(e.userMessage(getApplication<Application>()))
+        Load.Err(e.userMessage())
     }
 
     companion object {
@@ -430,23 +448,23 @@ class BrowseViewModel(app: Application, private val saved: SavedStateHandle) : A
     }
 }
 
-fun Throwable.userMessage(context: Context): String = when (this) {
+suspend fun Throwable.userMessage(): String = when (this) {
     is XtreamException -> when (reason) {
-        XtreamException.Reason.NOT_XTREAM -> context.getString(R.string.error_not_xtream)
-        XtreamException.Reason.NOT_PLAYLIST -> context.getString(R.string.error_not_playlist)
-        XtreamException.Reason.AUTH_REJECTED -> context.getString(R.string.error_auth)
-        XtreamException.Reason.INVALID_URL -> context.getString(R.string.error_invalid_url)
-        XtreamException.Reason.BAD_RESPONSE -> context.getString(R.string.error_bad_response)
+        XtreamException.Reason.NOT_XTREAM -> getString(Res.string.error_not_xtream)
+        XtreamException.Reason.NOT_PLAYLIST -> getString(Res.string.error_not_playlist)
+        XtreamException.Reason.AUTH_REJECTED -> getString(Res.string.error_auth)
+        XtreamException.Reason.INVALID_URL -> getString(Res.string.error_invalid_url)
+        XtreamException.Reason.BAD_RESPONSE -> getString(Res.string.error_bad_response)
         XtreamException.Reason.HTTP -> when (httpCode) {
-            401, 403 -> context.getString(R.string.error_http_denied, httpCode)
-            429 -> context.getString(R.string.error_http_too_many)
-            404 -> context.getString(R.string.error_http_404)
-            else -> context.getString(R.string.error_http_other, httpCode)
+            401, 403 -> getString(Res.string.error_http_denied, httpCode)
+            429 -> getString(Res.string.error_http_too_many)
+            404 -> getString(Res.string.error_http_404)
+            else -> getString(Res.string.error_http_other, httpCode)
         }
     }
-    is UnknownHostException -> context.getString(R.string.error_unknown_host)
-    is SocketTimeoutException -> context.getString(R.string.error_timeout)
-    is ConnectException -> context.getString(R.string.error_connect)
-    is JSONException -> context.getString(R.string.error_bad_response)
+    is UnknownHostException -> getString(Res.string.error_unknown_host)
+    is SocketTimeoutException -> getString(Res.string.error_timeout)
+    is ConnectException -> getString(Res.string.error_connect)
+    is JSONException -> getString(Res.string.error_bad_response)
     else -> message ?: javaClass.simpleName
 }

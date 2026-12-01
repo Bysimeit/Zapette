@@ -1,8 +1,8 @@
 package dev.zapette.data
 
-import android.util.Base64
-import android.util.JsonReader
-import android.util.JsonToken
+import com.google.gson.Strictness
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
@@ -14,6 +14,7 @@ import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.io.Reader
+import java.util.Base64
 
 class XtreamException(val reason: Reason, val httpCode: Int = 0) : IOException(reason.name) {
     enum class Reason { NOT_XTREAM, NOT_PLAYLIST, AUTH_REJECTED, INVALID_URL, HTTP, BAD_RESPONSE }
@@ -186,7 +187,7 @@ class XtreamApi(override val account: Account, private val cache: CatalogCache? 
     }
 
     private fun readEntries(kind: Kind, source: Reader): List<Entry> {
-        val reader = JsonReader(source).apply { isLenient = true }
+        val reader = JsonReader(source).apply { strictness = Strictness.LENIENT }
         val entries = ArrayList<Entry>()
         try {
             when (reader.peek()) {
@@ -273,7 +274,7 @@ class XtreamApi(override val account: Account, private val cache: CatalogCache? 
     }
 
     private fun decodeBase64(s: String): String =
-        runCatching { String(Base64.decode(s, Base64.DEFAULT), Charsets.UTF_8).trim() }
+        runCatching { String(Base64.getMimeDecoder().decode(s), Charsets.UTF_8).trim() }
             .getOrDefault(s)
 
     companion object {

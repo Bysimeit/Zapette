@@ -1,4 +1,4 @@
-name: Build APK
+name: Build
 
 on:
   push:
@@ -23,6 +23,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      tag: ${{ steps.version.outputs.tag }}
+      package: ${{ steps.version.outputs.package }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,7 +42,7 @@ jobs:
       - name: Compute version
         id: version
         run: |
-          current=$(grep -oP 'ZAPETTE_VERSION_NAME"\) \?: "\K[0-9.]+' app/build.gradle.kts)
+          current=$(grep -oP '^zapette.version=\K[0-9.]+' gradle.properties)
           last=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
           if [ -z "$last" ]; then
             last="v$current"
@@ -52,15 +56,18 @@ jobs:
               patch) patch=$((patch + 1)) ;;
             esac
             name="$major.$minor.$patch"
+            package="$name"
             prerelease=false
           else
             name="$current-dev.${{ github.run_number }}"
+            package="$major.$minor.${{ github.run_number }}"
             prerelease=true
           fi
 
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "tag=v$name" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          echo "package=$package" >> "$GITHUB_OUTPUT"
           echo "Version: $name (prerelease: $prerelease)"
 
       - name: Set up signing key
@@ -82,7 +89,7 @@ jobs:
           ZAPETTE_KEY_ALIAS: ${{ secrets.ZAPETTE_KEY_ALIAS }}
           ZAPETTE_KEY_PASSWORD: ${{ secrets.ZAPETTE_KEY_PASSWORD }}
         run: |
-          ./gradlew test assembleRelease
+          ./gradlew :shared:desktopTest :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "Zapette-${{ steps.version.outputs.name }}.apk"
 
       - uses: actions/upload-artifact@v4
@@ -103,3 +110,47 @@ jobs:
             gh release create "$tag" "$apk" --target "$GITHUB_SHA" --title "Zapette ${{ steps.version.outputs.name }}" \
               --generate-notes --latest
           fi
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    env:
+      VLC_VERSION: 3.0.23
+      VLC_SHA256: 992d19dbd0b8a7cde9167d2f7780b1ef6f92acc8a71acfa736101a21f35181e1
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Download VLC
+        shell: bash
+        run: |
+          curl -fsSL -o vlc.zip "https://download.videolan.org/pub/videolan/vlc/$VLC_VERSION/win64/vlc-$VLC_VERSION-win64.zip"
+          echo "$VLC_SHA256  vlc.zip" | sha256sum -c -
+          unzip -q vlc.zip -d "$RUNNER_TEMP"
+          echo "VLC_DIR=$RUNNER_TEMP/vlc-$VLC_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build installer
+        shell: bash
+        env:
+          ZAPETTE_VERSION_NAME: ${{ needs.build.outputs.name }}
+          ZAPETTE_PACKAGE_VERSION: ${{ needs.build.outputs.package }}
+        run: |
+          ./gradlew :desktop:packageMsi "-PvlcDir=$VLC_DIR"
+          cp desktop/build/compose/binaries/main/msi/*.msi "Zapette-${{ needs.build.outputs.name }}.msi"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zapette-${{ needs.build.outputs.name }}-windows
+          path: Zapette-${{ needs.build.outputs.name }}.msi
+
+      - name: Add installer to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ needs.build.outputs.tag }}" "Zapette-${{ needs.build.outputs.name }}.msi" --clobber

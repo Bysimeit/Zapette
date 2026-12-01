@@ -1,6 +1,5 @@
 package dev.zapette.ui
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -29,14 +27,36 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
-import dev.zapette.R
-import dev.zapette.BuildConfig
 import dev.zapette.data.Kind
 import dev.zapette.data.LiveFormat
+import dev.zapette.resources.Res
+import dev.zapette.resources.about
+import dev.zapette.resources.expiration_unlimited
+import dev.zapette.resources.label_connections
+import dev.zapette.resources.label_expiration
+import dev.zapette.resources.label_playlist
+import dev.zapette.resources.label_server
+import dev.zapette.resources.label_status
+import dev.zapette.resources.label_user
+import dev.zapette.resources.language_system
+import dev.zapette.resources.live_format_help
+import dev.zapette.resources.reload_lists
+import dev.zapette.resources.search_hint
+import dev.zapette.resources.search_idle
+import dev.zapette.resources.search_no_results
+import dev.zapette.resources.section_data
+import dev.zapette.resources.section_language
+import dev.zapette.resources.section_live_format
+import dev.zapette.resources.section_subscription
+import dev.zapette.resources.section_user_agent
+import dev.zapette.resources.sign_out
+import dev.zapette.resources.status_loading
+import dev.zapette.resources.status_trial
+import dev.zapette.resources.user_agent_help
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SearchPanel(
@@ -52,7 +72,7 @@ fun SearchPanel(
             value = vm.searchQuery,
             onValueChange = vm::onSearchChange,
             singleLine = true,
-            placeholder = { Text(stringResource(R.string.search_hint), color = ZColors.TextDim) },
+            placeholder = { Text(stringResource(Res.string.search_hint), color = ZColors.TextDim) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = ZColors.Accent,
@@ -84,11 +104,11 @@ fun SearchPanel(
         Spacer(Modifier.height(16.dp))
         Box(Modifier.fillMaxSize()) {
             when (val results = vm.searchResults) {
-                Load.Idle -> MessageBox(stringResource(R.string.search_idle))
+                Load.Idle -> MessageBox(stringResource(Res.string.search_idle))
                 Load.Loading -> LoadingBox()
                 is Load.Err -> MessageBox(results.message, isError = true)
                 is Load.Ok -> if (results.value.isEmpty()) {
-                    MessageBox(stringResource(R.string.search_no_results))
+                    MessageBox(stringResource(Res.string.search_no_results))
                 } else {
                     EntryGrid(vm, vm.searchKind, results.value, onOpen, onPlay, gridFocus)
                 }
@@ -101,8 +121,8 @@ fun SearchPanel(
 fun SettingsPanel(vm: BrowseViewModel, onLoggedOut: () -> Unit) {
     LaunchedEffect(Unit) { vm.loadAccountInfo() }
     val account = vm.prefs.account
-    val activity = LocalActivity.current
-    val language = remember(activity) { activity?.let { AppLanguage.current(it) } }
+    val platform = LocalPlatform.current
+    val language = platform.language
 
     Column(
         Modifier
@@ -110,60 +130,60 @@ fun SettingsPanel(vm: BrowseViewModel, onLoggedOut: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp),
     ) {
-        Section(stringResource(R.string.section_subscription))
+        Section(stringResource(Res.string.section_subscription))
         val isPlaylist = account?.isPlaylist == true
-        InfoLine(stringResource(if (isPlaylist) R.string.label_playlist else R.string.label_server), account?.server ?: "-")
-        if (!isPlaylist) InfoLine(stringResource(R.string.label_user), account?.username ?: "-")
+        InfoLine(stringResource(if (isPlaylist) Res.string.label_playlist else Res.string.label_server), account?.server ?: "-")
+        if (!isPlaylist) InfoLine(stringResource(Res.string.label_user), account?.username ?: "-")
         if (!isPlaylist) when (val info = vm.accountInfo) {
-            Load.Idle, Load.Loading -> InfoLine(stringResource(R.string.label_status), stringResource(R.string.status_loading))
-            is Load.Err -> InfoLine(stringResource(R.string.label_status), info.message)
+            Load.Idle, Load.Loading -> InfoLine(stringResource(Res.string.label_status), stringResource(Res.string.status_loading))
+            is Load.Err -> InfoLine(stringResource(Res.string.label_status), info.message)
             is Load.Ok -> info.value?.let { i ->
                 InfoLine(
-                    stringResource(R.string.label_status),
-                    if (i.isTrial) stringResource(R.string.status_trial, i.status) else i.status,
+                    stringResource(Res.string.label_status),
+                    if (i.isTrial) stringResource(Res.string.status_trial, i.status) else i.status,
                 )
                 InfoLine(
-                    stringResource(R.string.label_expiration),
+                    stringResource(Res.string.label_expiration),
                     i.expiresAt?.let {
                         DateFormat.getDateInstance(DateFormat.LONG, Locale.getDefault()).format(Date(it * 1000))
-                    } ?: stringResource(R.string.expiration_unlimited),
+                    } ?: stringResource(Res.string.expiration_unlimited),
                 )
-                InfoLine(stringResource(R.string.label_connections), "${i.activeConnections ?: "?"} / ${i.maxConnections ?: "?"}")
+                InfoLine(stringResource(Res.string.label_connections), "${i.activeConnections ?: "?"} / ${i.maxConnections ?: "?"}")
             }
         }
 
-        Section(stringResource(R.string.section_language))
+        Section(stringResource(Res.string.section_language))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(
-                stringResource(R.string.language_system),
+                stringResource(Res.string.language_system),
                 selected = language == null,
-                onClick = { activity?.let { AppLanguage.set(it, null) } },
+                onClick = { platform.setLanguage(null) },
             )
-            AppLanguage.tags.forEach { tag ->
+            Languages.tags.forEach { tag ->
                 Chip(
-                    AppLanguage.label(tag),
+                    Languages.label(tag),
                     selected = language == tag,
-                    onClick = { activity?.let { AppLanguage.set(it, tag) } },
+                    onClick = { platform.setLanguage(tag) },
                 )
             }
         }
 
         if (!isPlaylist) {
-            Section(stringResource(R.string.section_live_format))
+            Section(stringResource(Res.string.section_live_format))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LiveFormat.entries.forEach { f ->
                     Chip(f.label, selected = vm.liveFormat == f, onClick = { vm.updateLiveFormat(f) })
                 }
             }
             Text(
-                stringResource(R.string.live_format_help),
+                stringResource(Res.string.live_format_help),
                 color = ZColors.TextDim,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
 
-        Section(stringResource(R.string.section_user_agent))
+        Section(stringResource(Res.string.section_user_agent))
         OutlinedTextField(
             value = vm.userAgent,
             onValueChange = vm::updateUserAgent,
@@ -175,17 +195,17 @@ fun SettingsPanel(vm: BrowseViewModel, onLoggedOut: () -> Unit) {
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
         )
         Text(
-            stringResource(R.string.user_agent_help),
+            stringResource(Res.string.user_agent_help),
             color = ZColors.TextDim,
             fontSize = 13.sp,
             modifier = Modifier.padding(top = 8.dp),
         )
 
-        Section(stringResource(R.string.section_data))
+        Section(stringResource(Res.string.section_data))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionButton(stringResource(R.string.reload_lists), onClick = { vm.clearCache() })
+            ActionButton(stringResource(Res.string.reload_lists), onClick = { vm.clearCache() })
             ActionButton(
-                stringResource(R.string.sign_out),
+                stringResource(Res.string.sign_out),
                 danger = true,
                 onClick = {
                     vm.logout()
@@ -196,7 +216,7 @@ fun SettingsPanel(vm: BrowseViewModel, onLoggedOut: () -> Unit) {
 
         Spacer(Modifier.height(28.dp))
         Text(
-            stringResource(R.string.about, BuildConfig.VERSION_NAME),
+            stringResource(Res.string.about, platform.versionName),
             color = ZColors.TextDim,
             fontSize = 12.sp,
         )

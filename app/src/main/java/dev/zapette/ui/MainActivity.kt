@@ -1,45 +1,35 @@
 package dev.zapette.ui
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.os.bundleOf
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import dev.zapette.data.Entry
-import dev.zapette.data.Kind
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.zapette.BuildConfig
+import dev.zapette.data.Prefs
 import dev.zapette.player.PlayerActivity
 
 class MainActivity : ComponentActivity() {
 
-    private val vm: BrowseViewModel by viewModels()
+    private val vm: BrowseViewModel by viewModels {
+        viewModelFactory {
+            initializer { BrowseViewModel(Prefs(applicationContext), applicationContext.cacheDir, createSavedStateHandle()) }
+        }
+    }
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -52,11 +42,12 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         val isTv = isTv()
+        val platform = AndroidPlatform(this, isTv)
         updateSystemBars()
         setContent {
-            CompositionLocalProvider(LocalIsTv provides isTv) {
+            CompositionLocalProvider(LocalIsTv provides isTv, LocalPlatform provides platform) {
                 ZapetteTheme {
-                    ZapetteApp(vm)
+                    ZapetteApp(vm, onPlay = { startActivity(Intent(this, PlayerActivity::class.java)) })
                 }
             }
         }
@@ -83,93 +74,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private sealed interface Screen {
-    data object Login : Screen
-    data object Browse : Screen
-    data class Detail(val entry: Entry) : Screen
-}
-
-private val ScreenStackSaver = listSaver<List<Screen>, Bundle>(
-    save = { stack -> stack.map { it.toBundle() } },
-    restore = { saved -> saved.map { it.toScreen() } },
-)
-
-private fun Screen.toBundle(): Bundle = when (this) {
-    Screen.Login -> bundleOf("screen" to "login")
-    Screen.Browse -> bundleOf("screen" to "browse")
-    is Screen.Detail -> bundleOf(
-        "screen" to "detail",
-        "kind" to entry.kind.name,
-        "id" to entry.id,
-        "name" to entry.name,
-        "image" to entry.image,
-        "categoryId" to entry.categoryId,
-        "num" to entry.num,
-        "ext" to entry.ext,
-        "rating" to entry.rating,
-        "plot" to entry.plot,
-        "url" to entry.url,
-        "userAgent" to entry.userAgent,
-    )
-}
-
-private fun Bundle.toScreen(): Screen = when (getString("screen")) {
-    "login" -> Screen.Login
-    "detail" -> Screen.Detail(
-        Entry(
-            kind = Kind.valueOf(getString("kind")!!),
-            id = getInt("id"),
-            name = getString("name").orEmpty(),
-            image = getString("image"),
-            categoryId = getString("categoryId"),
-            num = getInt("num"),
-            ext = getString("ext"),
-            rating = getString("rating"),
-            plot = getString("plot"),
-            url = getString("url"),
-            userAgent = getString("userAgent"),
-        ),
-    )
-    else -> Screen.Browse
-}
-
-@Composable
-private fun ZapetteApp(vm: BrowseViewModel) {
-    val context = LocalContext.current
-    var stack by rememberSaveable(stateSaver = ScreenStackSaver) {
-        mutableStateOf(listOf(if (vm.api != null) Screen.Browse else Screen.Login))
-    }
-    val saveableState = rememberSaveableStateHolder()
-
-    BackHandler(enabled = stack.size > 1) { stack = stack.dropLast(1) }
-
-    val play: () -> Unit = { context.openPlayer() }
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(ZColors.Bg)
-            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
-    ) {
-        when (val screen = stack.last()) {
-            Screen.Login -> LoginScreen(vm, onLoggedIn = { stack = listOf(Screen.Browse) })
-            Screen.Browse -> saveableState.SaveableStateProvider("browse") {
-                BrowseScreen(
-                    vm = vm,
-                    onOpen = { stack = stack + Screen.Detail(it) },
-                    onPlay = play,
-                    onLoggedOut = { stack = listOf(Screen.Login) },
-                )
-            }
-            is Screen.Detail -> {
-                val back = { stack = stack.dropLast(1) }
-                if (screen.entry.kind == Kind.SERIES) SeriesScreen(vm, screen.entry, onPlay = play, onBack = back)
-                else MovieScreen(vm, screen.entry, onPlay = play, onBack = back)
-            }
-        }
-    }
-}
-
-private fun Context.openPlayer() {
-    startActivity(Intent(this, PlayerActivity::class.java))
+private class AndroidPlatform(private val activity: Activity, override val isTv: Boolean) : Platform {
+    override val isDesktop = false
+    override val versionName: String = BuildConfig.VERSION_NAME
+    override val language: String? = AppLanguage.current(activity)
+    override fun setLanguage(tag: String?) = AppLanguage.set(activity, tag)
+    override fun showMessage(text: String) = Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
 }

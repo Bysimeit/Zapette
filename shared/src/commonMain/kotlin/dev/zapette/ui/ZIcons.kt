@@ -63,6 +63,74 @@ object ZIcons {
         }
     }
 
+    val Play = icon("play") {
+        moveTo(7f, 4.5f)
+        lineTo(19f, 12f)
+        lineTo(7f, 19.5f)
+        close()
+    }
+
+    val Pause = icon("pause") {
+        moveTo(8f, 5f)
+        lineTo(8f, 19f)
+        moveTo(16f, 5f)
+        lineTo(16f, 19f)
+    }
+
+    val SkipNext = icon("skip_next") {
+        moveTo(5f, 5f)
+        lineTo(15f, 12f)
+        lineTo(5f, 19f)
+        close()
+        moveTo(19f, 5f)
+        lineTo(19f, 19f)
+    }
+
+    val SkipPrevious = icon("skip_previous") {
+        moveTo(19f, 5f)
+        lineTo(9f, 12f)
+        lineTo(19f, 19f)
+        close()
+        moveTo(5f, 5f)
+        lineTo(5f, 19f)
+    }
+
+    val Fullscreen = icon("fullscreen") {
+        moveTo(3f, 9f); lineTo(3f, 3f); lineTo(9f, 3f)
+        moveTo(15f, 3f); lineTo(21f, 3f); lineTo(21f, 9f)
+        moveTo(21f, 15f); lineTo(21f, 21f); lineTo(15f, 21f)
+        moveTo(9f, 21f); lineTo(3f, 21f); lineTo(3f, 15f)
+    }
+
+    val FullscreenExit = icon("fullscreen_exit") {
+        moveTo(3f, 9f); lineTo(9f, 9f); lineTo(9f, 3f)
+        moveTo(15f, 3f); lineTo(15f, 9f); lineTo(21f, 9f)
+        moveTo(21f, 15f); lineTo(15f, 15f); lineTo(15f, 21f)
+        moveTo(9f, 21f); lineTo(9f, 15f); lineTo(3f, 15f)
+    }
+
+    val Audio = icon("audio") {
+        moveTo(3f, 9.5f)
+        lineTo(7f, 9.5f)
+        lineTo(12f, 5f)
+        lineTo(12f, 19f)
+        lineTo(7f, 14.5f)
+        lineTo(3f, 14.5f)
+        close()
+        moveTo(16f, 8.5f)
+        quadTo(18.5f, 12f, 16f, 15.5f)
+        moveTo(19f, 5.5f)
+        quadTo(23.5f, 12f, 19f, 18.5f)
+    }
+
+    val Subtitles = icon("subtitles") {
+        roundRect(2.5f, 4.5f, 21.5f, 19.5f, 2f)
+        moveTo(6f, 12.5f); lineTo(11f, 12.5f)
+        moveTo(13.5f, 12.5f); lineTo(18f, 12.5f)
+        moveTo(6f, 16f); lineTo(14f, 16f)
+        moveTo(16.5f, 16f); lineTo(18f, 16f)
+    }
+
     private fun icon(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
             .path(

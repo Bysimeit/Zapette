@@ -38,11 +38,22 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
-import dev.zapette.R
 import dev.zapette.data.Account
 import dev.zapette.data.XtreamApi
+import dev.zapette.resources.Res
+import dev.zapette.resources.error_connect
+import dev.zapette.resources.login_button
+import dev.zapette.resources.login_connecting
+import dev.zapette.resources.login_missing_fields
+import dev.zapette.resources.login_password
+import dev.zapette.resources.login_server
+import dev.zapette.resources.login_server_hint
+import dev.zapette.resources.login_subtitle
+import dev.zapette.resources.login_tip_m3u
+import dev.zapette.resources.login_tip_tv
+import dev.zapette.resources.login_username
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun LoginScreen(vm: BrowseViewModel, onLoggedIn: () -> Unit) {
@@ -55,8 +66,8 @@ fun LoginScreen(vm: BrowseViewModel, onLoggedIn: () -> Unit) {
     val focusManager = LocalFocusManager.current
     val firstField = remember { FocusRequester() }
 
-    val missingFields = stringResource(R.string.login_missing_fields)
-    val fallbackError = stringResource(R.string.error_connect)
+    val missingFields = stringResource(Res.string.login_missing_fields)
+    val fallbackError = stringResource(Res.string.error_connect)
 
     val isTv = LocalIsTv.current
     LaunchedEffect(Unit) { if (isTv) firstField.requestWhenReady() }
@@ -89,7 +100,7 @@ fun LoginScreen(vm: BrowseViewModel, onLoggedIn: () -> Unit) {
         ) {
             Text("Zapette", color = ZColors.Accent, fontSize = 34.sp, fontWeight = FontWeight.Bold)
             Text(
-                stringResource(R.string.login_subtitle),
+                stringResource(Res.string.login_subtitle),
                 color = ZColors.TextDim,
                 fontSize = 15.sp,
             )
@@ -107,8 +118,8 @@ fun LoginScreen(vm: BrowseViewModel, onLoggedIn: () -> Unit) {
                         server = value
                     }
                 },
-                label = stringResource(R.string.login_server),
-                placeholder = stringResource(R.string.login_server_hint),
+                label = stringResource(Res.string.login_server),
+                placeholder = stringResource(Res.string.login_server_hint),
                 keyboardType = KeyboardType.Uri,
                 modifier = Modifier.focusRequester(firstField),
                 onNext = { focusManager.moveFocus(FocusDirection.Down) },
@@ -116,13 +127,13 @@ fun LoginScreen(vm: BrowseViewModel, onLoggedIn: () -> Unit) {
             LoginField(
                 value = username,
                 onValueChange = { username = it },
-                label = stringResource(R.string.login_username),
+                label = stringResource(Res.string.login_username),
                 onNext = { focusManager.moveFocus(FocusDirection.Down) },
             )
             LoginField(
                 value = password,
                 onValueChange = { password = it },
-                label = stringResource(R.string.login_password),
+                label = stringResource(Res.string.login_password),
                 keyboardType = KeyboardType.Password,
                 isPassword = true,
                 imeAction = ImeAction.Done,
@@ -135,20 +146,20 @@ fun LoginScreen(vm: BrowseViewModel, onLoggedIn: () -> Unit) {
             }
             Spacer(Modifier.height(20.dp))
             ActionButton(
-                text = stringResource(if (loading) R.string.login_connecting else R.string.login_button),
+                text = stringResource(if (loading) Res.string.login_connecting else Res.string.login_button),
                 onClick = { submit() },
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                stringResource(R.string.login_tip_m3u),
+                stringResource(Res.string.login_tip_m3u),
                 color = ZColors.TextDim,
                 fontSize = 12.sp,
             )
             if (isTv) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    stringResource(R.string.login_tip_tv),
+                    stringResource(Res.string.login_tip_tv),
                     color = ZColors.TextDim,
                     fontSize = 12.sp,
                 )

@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,11 +42,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import androidx.compose.ui.res.stringResource
-import dev.zapette.R
 import dev.zapette.data.Entry
 import dev.zapette.data.Episode
+import dev.zapette.resources.Res
+import dev.zapette.resources.resume_at
+import dev.zapette.resources.season_n
+import dev.zapette.resources.series_no_episodes
 import java.util.Locale
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -101,7 +104,7 @@ fun SeriesScreen(vm: BrowseViewModel, series: Entry, onPlay: () -> Unit, onBack:
                 is Load.Ok -> {
                     val seasons = d.value.seasons.keys.toList()
                     if (seasons.isEmpty()) {
-                        MessageBox(stringResource(R.string.series_no_episodes))
+                        MessageBox(stringResource(Res.string.series_no_episodes))
                     } else {
                         var selectedSeason by rememberSaveable(series.id) { mutableStateOf(seasons.first()) }
                         val season = if (selectedSeason in seasons) selectedSeason else seasons.first()
@@ -115,7 +118,7 @@ fun SeriesScreen(vm: BrowseViewModel, series: Entry, onPlay: () -> Unit, onBack:
                                 contentPadding = PaddingValues(4.dp),
                             ) {
                                 items(seasons) { s ->
-                                    Chip(stringResource(R.string.season_n, s), selected = s == season, onClick = { selectedSeason = s })
+                                    Chip(stringResource(Res.string.season_n, s), selected = s == season, onClick = { selectedSeason = s })
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
@@ -224,7 +227,7 @@ private fun EpisodeRow(ep: Episode, resumeMs: Long, onClick: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val resumeLabel = stringResource(R.string.resume_at, formatShort(resumeMs))
+                val resumeLabel = stringResource(Res.string.resume_at, formatShort(resumeMs))
                 val meta = buildList {
                     ep.duration?.let { add(it) }
                     if (resumeMs > 0) add(resumeLabel)

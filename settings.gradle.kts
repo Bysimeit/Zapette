@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Zapette"
-include(":app")
+include(":shared", ":app", ":desktop")
