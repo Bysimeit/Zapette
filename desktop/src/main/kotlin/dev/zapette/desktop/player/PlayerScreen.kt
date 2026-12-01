@@ -186,7 +186,7 @@ private fun PlayerContent(
             player.frames.draw(this, controller.sampleAspect)
         }
 
-        if (controller.loading && controller.status == null) {
+        if ((controller.loading || controller.buffering) && controller.status == null) {
             CircularProgressIndicator(color = ZColors.Accent, modifier = Modifier.align(Alignment.Center))
         }
 

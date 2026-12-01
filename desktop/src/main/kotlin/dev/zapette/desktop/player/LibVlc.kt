@@ -90,16 +90,23 @@ interface LibVlc : Library {
 class VlcEngine private constructor(val lib: LibVlc, val instance: Pointer) {
 
     companion object {
-        private val ARGS = arrayOf(
-            "--ignore-config",
-            "--no-video-title-show",
-            "--no-snapshot-preview",
-            "--no-osd",
-            "--no-lua",
-            "--quiet",
-            "--deinterlace=-1",
-            "--deinterlace-mode=yadif2x",
-        )
+        private val ARGS = buildList {
+            add("--ignore-config")
+            add("--no-video-title-show")
+            add("--no-snapshot-preview")
+            add("--no-osd")
+            add("--no-lua")
+            add("--deinterlace=-1")
+            add("--deinterlace-mode=yadif2x")
+            val logFile = System.getenv("ZAPETTE_VLC_LOG")
+            if (logFile.isNullOrBlank()) {
+                add("--quiet")
+            } else {
+                add("--verbose=2")
+                add("--file-logging")
+                add("--logfile=$logFile")
+            }
+        }.toTypedArray()
 
         private val loaded: Result<VlcEngine> by lazy { runCatching { load() } }
 
